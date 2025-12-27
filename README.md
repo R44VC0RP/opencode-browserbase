@@ -1,50 +1,48 @@
-# Browserbase Plugin for Claude Code
+# Browserbase Plugin for OpenCode
 
-Use [Browserbase](https://browserbase.com) cloud browsers with Claude Code instead of local Chrome.
+Use [Browserbase](https://browserbase.com) cloud browsers with OpenCode instead of local Chrome.
 
 ## What it does
 
-This plugin intercepts Claude Code's browser automation commands (`mcp__claude-in-chrome__*`) and forwards them to Browserbase's cloud browser infrastructure. This gives you:
+This plugin intercepts browser automation commands and forwards them to Browserbase's cloud browser infrastructure. This gives you:
 
 - **Sandboxed, secure browser execution** - Run browser automation in isolated cloud environments
-- **Session recording and debugging** - Watch Claude browse in real-time via debug URLs
+- **Session recording and debugging** - Watch the AI browse in real-time via debug URLs
 - **Scalable browser automation** - Cloud browsers with built-in proxy and stealth capabilities
 
 ## Requirements
 
-- [Claude Code](https://claude.com/claude-code) CLI
-- [Claude in Chrome](https://chromewebstore.google.com/detail/claude-in-chrome/fcoeoabgfenejglbffodgkkbkcdhcgfn) extension installed
+- [OpenCode](https://opencode.ai) CLI
 - [Browserbase](https://browserbase.com) account with API key
-- Node.js 18+
+- Node.js 18+ or Bun
 
 ## Installation
-
-### From Browserbase Marketplace
-
-In Claude Code, add the plugin marketplace and install:
-
-```
-/plugin marketplace add browserbase/claude-code-plugin
-/plugin install browserbase@claude-code-plugin
-```
-
-Then restart Claude Code for the changes to take effect.
 
 ### Manual Installation
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/browserbase/claude-code-plugin.git
+   git clone https://github.com/browserbase/opencode-browserbase.git
    ```
 
-2. Copy to your Claude plugins directory:
+2. Copy to your OpenCode plugins directory:
    ```bash
-   cp -r claude-code-plugin ~/.claude/plugins/browserbase
+   # Project-specific
+   cp -r opencode-browserbase/.opencode/plugin your-project/.opencode/plugin
+   
+   # Or globally
+   cp -r opencode-browserbase ~/.config/opencode/plugin/browserbase
    ```
 
-3. Install dependencies:
+3. Copy the core files to the plugin directory:
    ```bash
-   cd ~/.claude/plugins/browserbase
+   cp opencode-browserbase/*.js your-project/.opencode/plugin/
+   cp opencode-browserbase/package.json your-project/.opencode/plugin/
+   ```
+
+4. Install dependencies:
+   ```bash
+   cd your-project/.opencode/plugin
    npm install
    ```
 
@@ -53,7 +51,7 @@ Then restart Claude Code for the changes to take effect.
 Run the setup script to configure your Browserbase credentials:
 
 ```bash
-~/.claude/plugins/browserbase/scripts/setup.sh
+./scripts/setup.sh
 ```
 
 You'll be prompted for:
@@ -73,21 +71,21 @@ export BROWSERBASE_PROJECT_ID="your-project-id"
 
 ## Usage
 
-Once installed and configured, just use Claude Code normally. The plugin automatically:
+Once installed and configured, just use OpenCode normally. The plugin automatically:
 
 1. **On session start**: Launches a cloud browser and starts the forwarding server
-2. **On browser commands**: Forwards all `mcp__claude-in-chrome__*` commands to Browserbase
+2. **On browser commands**: Forwards browser automation to Browserbase
 3. **On navigation**: Shows you the live debug URL to watch the browser
 4. **On session end**: Cleans up the browser session
 
 ### Example
 
 ```
-$ claude
+$ opencode
 
 > Navigate to github.com and take a screenshot
 
-[Browserbase] Cloud browser ready (server PID: 12345)
+[Browserbase] Server started (PID: 12345)
 [Browserbase] Watch live at: https://www.browserbase.com/sessions/abc123/debug
 
 I'll navigate to GitHub and capture a screenshot...
@@ -97,17 +95,17 @@ I'll navigate to GitHub and capture a screenshot...
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│   Claude Code   │────▶│ Forwarding Server│────▶│   Browserbase   │
+│    OpenCode     │────▶│ Forwarding Server│────▶│   Browserbase   │
 │                 │     │  (Unix Socket)   │     │  Cloud Browser  │
 └─────────────────┘     └──────────────────┘     └─────────────────┘
-         │                                                │
-         │              ┌──────────────────┐              │
-         └─────────────▶│ Claude in Chrome │◀─────────────┘
-                        │    Extension     │   (CDP over WebSocket)
+                                                         │
+                        ┌──────────────────┐             │
+                        │   CDP Protocol   │◀────────────┘
+                        │   (WebSocket)    │
                         └──────────────────┘
 ```
 
-1. Claude Code sends browser commands via the MCP browser bridge socket
+1. OpenCode sends browser commands via the MCP browser bridge socket
 2. The forwarding server intercepts these commands
 3. Commands are translated to CDP (Chrome DevTools Protocol) and sent to Browserbase
 4. Browserbase executes commands on a cloud browser
@@ -117,32 +115,27 @@ I'll navigate to GitHub and capture a screenshot...
 
 ```
 browserbase/
-├── .claude-plugin/
-│   └── plugin.json          # Plugin manifest
-├── hooks/
-│   └── hooks.json           # Hook configuration
+├── .opencode/
+│   └── plugin/
+│       └── browserbase.js       # OpenCode plugin (event hooks)
 ├── scripts/
-│   ├── setup.sh             # Credential setup
-│   ├── session-start.sh     # Starts forwarding server
-│   ├── session-stop.sh      # Cleanup on session end
-│   └── browser-tool-log.sh  # Shows debug URL on navigate
-├── index.js                 # Entry point
-├── forwarding-server.js     # Socket interception & forwarding
-├── browserbase-client.js    # Browserbase API & CDP client
+│   ├── setup.sh                 # Credential setup
+│   ├── session-start.sh         # Legacy hook (for reference)
+│   ├── session-stop.sh          # Legacy hook (for reference)
+│   └── browser-tool-log.sh      # Legacy hook (for reference)
+├── index.js                     # Entry point
+├── forwarding-server.js         # Socket interception & forwarding
+├── browserbase-client.js        # Browserbase API & CDP client
 └── package.json
 ```
 
 ## Troubleshooting
 
-### "Claude in Chrome extension not found"
-
-The plugin requires the Claude in Chrome extension to be installed, even though commands are forwarded to Browserbase. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/claude-in-chrome/fcoeoabgfenejglbffodgkkbkcdhcgfn).
-
 ### "Failed to load credentials"
 
 Run the setup script again:
 ```bash
-~/.claude/plugins/browserbase/scripts/setup.sh
+./scripts/setup.sh
 ```
 
 ### Server won't start
@@ -152,19 +145,20 @@ Check the server logs:
 cat ~/.browserbase/state/server.log
 ```
 
-### Debug hook execution
+### Debug plugin issues
 
-Check the hook debug log:
+Check the debug log:
 ```bash
 cat ~/.browserbase/state/hook-debug.log
 ```
 
 ## Development
 
-To test the plugin during development:
+To test the plugin during development, you can load it from your project directory:
 
 ```bash
-claude --plugin-dir /path/to/browserbase-plugin
+# The plugin will be loaded automatically from .opencode/plugin/
+opencode
 ```
 
 ## License
@@ -174,5 +168,5 @@ MIT
 ## Links
 
 - [Browserbase](https://browserbase.com)
-- [Claude Code](https://claude.com/claude-code)
-- [Claude in Chrome Extension](https://chromewebstore.google.com/detail/claude-in-chrome/fcoeoabgfenejglbffodgkkbkcdhcgfn)
+- [OpenCode](https://opencode.ai)
+- [OpenCode Plugin Documentation](https://opencode.ai/docs/plugins/)
