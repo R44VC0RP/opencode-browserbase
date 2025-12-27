@@ -22,7 +22,7 @@ This plugin intercepts browser automation commands and forwards them to Browserb
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/browserbase/opencode-browserbase.git
+   git clone https://github.com/R44VC0RP/opencode-browserbase.git
    ```
 
 2. Copy to your OpenCode plugins directory:
